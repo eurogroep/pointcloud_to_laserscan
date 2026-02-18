@@ -52,21 +52,27 @@ int main(int argc, char * argv[])
   sensor_msgs::msg::PointCloud2 dummy_cloud;
   sensor_msgs::PointCloud2Modifier modifier(dummy_cloud);
   modifier.setPointCloud2Fields(
-    3,
+    4,
     "x", 1, sensor_msgs::msg::PointField::FLOAT32,
     "y", 1, sensor_msgs::msg::PointField::FLOAT32,
-    "z", 1, sensor_msgs::msg::PointField::FLOAT32);
+    "z", 1, sensor_msgs::msg::PointField::FLOAT32,
+    "intensity", 1, sensor_msgs::msg::PointField::FLOAT32
+  );
   modifier.resize(node->declare_parameter("cloud_size", 100));
   std::mt19937 gen(node->declare_parameter("cloud_seed", 0));
   double extent = node->declare_parameter("cloud_extent", 10.0);
-  std::uniform_real_distribution<float> distribution(-extent / 2, extent / 2);
+  std::uniform_real_distribution<float> distribution_points(-extent / 2, extent / 2);
+  std::uniform_real_distribution<float> distribution_intensity(0, 1);
   sensor_msgs::PointCloud2Iterator<float> it_x(dummy_cloud, "x");
   sensor_msgs::PointCloud2Iterator<float> it_y(dummy_cloud, "y");
   sensor_msgs::PointCloud2Iterator<float> it_z(dummy_cloud, "z");
-  for (; it_x != it_x.end(); ++it_x, ++it_y, ++it_z) {
-    *it_x = distribution(gen);
-    *it_y = distribution(gen);
-    *it_z = distribution(gen);
+  sensor_msgs::PointCloud2Iterator<float> it_intensity(dummy_cloud, "intensity");
+  for (; it_x != it_x.end(); ++it_x, ++it_y, ++it_z, ++it_intensity)
+  {
+    *it_x = distribution_points(gen);
+    *it_y = distribution_points(gen);
+    *it_z = distribution_points(gen);
+    *it_intensity = distribution_intensity(gen);
   }
   dummy_cloud.header.frame_id = node->declare_parameter("cloud_frame_id", "");
 

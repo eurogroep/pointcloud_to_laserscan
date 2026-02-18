@@ -162,6 +162,7 @@ void PointCloudToLaserScanNode::cloudCallback(
   } else {
     scan_msg->ranges.assign(ranges_size, scan_msg->range_max + inf_epsilon_);
   }
+  scan_msg->intensities.assign(ranges_size, std::numeric_limits<double>::quiet_NaN());
 
   // Transform cloud if necessary
   if (scan_msg->header.frame_id != cloud_msg->header.frame_id) {
@@ -177,8 +178,8 @@ void PointCloudToLaserScanNode::cloudCallback(
 
   // Iterate through pointcloud
   for (sensor_msgs::PointCloud2ConstIterator<float> iter_x(*cloud_msg, "x"),
-    iter_y(*cloud_msg, "y"), iter_z(*cloud_msg, "z");
-    iter_x != iter_x.end(); ++iter_x, ++iter_y, ++iter_z)
+    iter_y(*cloud_msg, "y"), iter_z(*cloud_msg, "z"), iter_intensity(*cloud_msg, "intensity");
+    iter_x != iter_x.end(); ++iter_x, ++iter_y, ++iter_z, ++iter_intensity)
   {
     if (std::isnan(*iter_x) || std::isnan(*iter_y) || std::isnan(*iter_z)) {
       RCLCPP_DEBUG(
@@ -225,6 +226,7 @@ void PointCloudToLaserScanNode::cloudCallback(
     int index = (angle - scan_msg->angle_min) / scan_msg->angle_increment;
     if (range < scan_msg->ranges[index]) {
       scan_msg->ranges[index] = range;
+      scan_msg->intensities[index] = *iter_intensity;
     }
   }
   pub_->publish(std::move(scan_msg));
